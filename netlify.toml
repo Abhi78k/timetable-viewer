@@ -1,3 +1,14 @@
 # No build step: the repository root is the site.
 [build]
   publish = "."
+
+# The schedule page is now the home page; keep old links working.
+[[redirects]]
+  from = "/schedule"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/schedule.html"
+  to = "/"
+  status = 301

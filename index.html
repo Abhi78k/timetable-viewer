@@ -1,211 +1,546 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Timetable Scheduler Dashboard</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/dashboard.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Timetable Scheduler - Combined Schedule Viewer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --lab-color: #e8f4fd;
+            --theory-color: #f8f9fa;
+            --header-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .navbar {
+            background: var(--header-bg) !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 600;
+        }
+
+        .stats-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .schedule-table {
+            font-size: 0.9rem;
+        }
+
+        .schedule-table th {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            font-weight: 600;
+            text-align: center;
+            padding: 12px 8px;
+        }
+
+        .schedule-table td {
+            border: 1px solid #dee2e6;
+            padding: 8px 6px;
+            text-align: center;
+            vertical-align: middle;
+            position: relative;
+        }
+
+        .lab-session {
+            background-color: var(--lab-color);
+            border-left: 4px solid var(--secondary-color);
+            margin: 2px 0;
+            padding: 4px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            position: relative;
+        }
+
+        .theory-session {
+            background-color: var(--theory-color);
+            border-left: 4px solid var(--success-color);
+            margin: 2px 0;
+            padding: 4px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            position: relative;
+        }
+
+        .batched-session {
+            border-left: 4px solid var(--warning-color) !important;
+        }
+
+        .group-indicator {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid white;
+        }
+
+        .group-g1 { background-color: #FF6B6B !important; }
+        .group-g2 { background-color: #4ECDC4 !important; }
+        .group-g3 { background-color: #45B7D1 !important; }
+        .group-g4 { background-color: #F9CA24 !important; color: #333 !important; }
+        .group-g5 { background-color: #6C5CE7 !important; }
+        .group-g6 { background-color: #A0E7E5 !important; color: #333 !important; }
+        .group-g7 { background-color: #FD79A8 !important; }
+        .group-g8 { background-color: #FDCB6E !important; color: #333 !important; }
+        .group-g9 { background-color: #E17055 !important; }
+        .group-g10 { background-color: #81ECEC !important; color: #333 !important; }
+
+        .dept-cs { border-left-color: #3498db !important; }
+        .dept-ai { border-left-color: #9b59b6 !important; }
+        .dept-it { border-left-color: #e74c3c !important; }
+        .dept-cb { border-left-color: #f39c12 !important; }
+        .dept-cd { border-left-color: #27ae60 !important; }
+        .dept-cy { border-left-color: #34495e !important; }
+
+        .semester-indicator {
+            position: absolute;
+            bottom: 2px;
+            left: 2px;
+            font-size: 0.6rem;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 1px 3px;
+            border-radius: 2px;
+            font-weight: bold;
+        }
+
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+
+        .session-code {
+            font-weight: bold;
+            color: var(--primary-color);
+            flex: 1;
+        }
+
+        .group-number {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: white;
+            padding: 1px 4px;
+            border-radius: 3px;
+            min-width: 20px;
+            text-align: center;
+            margin-left: 4px;
+        }
+
+        .session-teacher {
+            color: #666;
+            font-size: 0.7rem;
+        }
+
+        .session-room {
+            color: #888;
+            font-size: 0.7rem;
+        }
+
+        .batch-label {
+            margin-top: 4px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            background: rgba(52, 152, 219, 0.15);
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .filter-section {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .btn-group .btn {
+            border-radius: 8px !important;
+            margin: 0 2px;
+        }
+
+        .btn-outline-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .room-info {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .room-capacity {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .time-header {
+            writing-mode: horizontal-tb;
+            text-orientation: mixed;
+            background: var(--secondary-color);
+            color: red;
+            font-weight: 600;
+            text-align: center;
+            padding: 8px 4px;
+            min-width: 120px;
+            font-size: 0.9rem;
+        }
+
+        .table-section-header {
+            background-color: #e8f4fd !important;
+            color: var(--primary-color) !important;
+            font-weight: bold;
+        }
+
+        .table-section-divider {
+            background-color: #f8f9fa !important;
+            color: var(--primary-color) !important;
+            font-weight: bold;
+            border-top: 3px solid var(--secondary-color) !important;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .day-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .schedule-table {
+                font-size: 0.7rem;
+            }
+            .stats-number {
+                font-size: 2rem;
+            }
+            .legend {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-dark">
         <div class="container-fluid">
-            <a class="navbar-brand" href="index.html">University Timetable Intelligence</a>
-            <div class="ms-auto d-flex flex-wrap gap-3 align-items-center justify-content-end text-white">
-                <div class="d-flex gap-2 flex-wrap">
-                    <a class="btn btn-sm btn-outline-light" href="schedule.html">
-                        <i class="fas fa-calendar-alt me-1"></i> Schedule View
-                    </a>
-                    <a class="btn btn-sm btn-outline-light" href="rooms.html">
-                        <i class="fas fa-door-open me-1"></i> Room Timetable
-                    </a>
-                </div>
+            <span class="navbar-brand">
+                <i class="fas fa-calendar-alt me-2"></i>
+                University Timetable Scheduler
+            </span>
+            <div class="navbar-nav ms-auto">
+                <a href="rooms.html" class="nav-link">
+                    <i class="fas fa-door-open me-1"></i>
+                    Room Timetable
+                </a>
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-line me-1"></i>
+                    Analytics Dashboard
+                </a>
+                <span class="navbar-text">
+                    <i class="fas fa-clock me-1"></i>
+                    Combined Schedule View
+                </span>
             </div>
         </div>
     </nav>
 
-    <main class="container-fluid py-4">
-        <div id="alertBanner" class="alert alert-danger d-none" role="alert"></div>
+    <div class="container-fluid mt-4">
+        <div class="summary-stats" id="summaryStats">
+            <div class="card stats-card">
+                <div class="stats-number text-primary" id="totalSessions">0</div>
+                <div>Total Sessions</div>
+            </div>
+            <div class="card stats-card">
+                <div class="stats-number text-info" id="labSessions">0</div>
+                <div>Lab Sessions</div>
+            </div>
+            <div class="card stats-card">
+                <div class="stats-number text-success" id="theorySessions">0</div>
+                <div>Theory Sessions</div>
+            </div>
+            <div class="card stats-card">
+                <div class="stats-number text-warning" id="totalTeachers">0</div>
+                <div>Teachers</div>
+            </div>
+            <div class="card stats-card">
+                <div class="stats-number text-danger" id="totalRooms">0</div>
+                <div>Rooms Used</div>
+            </div>
+        </div>
 
-        <section class="row g-3 mb-4" id="statsRow">
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="stats-card">
-                    <div class="label">Total Sessions</div>
-                    <div class="value" id="statSessions">0</div>
-                    <div class="caption">Theory + Lab</div>
+        <div class="filter-section">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-filter me-1"></i>View Type
+                    </label>
+                    <select class="form-select" id="viewType">
+                        <option value="department">Department-wise</option>
+                        <option value="semester">Year/Semester-wise</option>
+                        <option value="room">Room-wise</option>
+                        <option value="teacher">Teacher-wise</option>
+                        <option value="day">Day-wise</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-building me-1"></i>Department
+                    </label>
+                    <select class="form-select" id="departmentFilter">
+                        <option value="">All Departments</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-graduation-cap me-1"></i>Semester
+                    </label>
+                    <select class="form-select" id="semesterFilter">
+                        <option value="">All Semesters</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-calendar-day me-1"></i>Day
+                    </label>
+                    <select class="form-select" id="dayFilter">
+                        <option value="">All Days</option>
+                        <option value="monday">Monday</option>
+                        <option value="tuesday">Tuesday</option>
+                        <option value="wed">Wednesday</option>
+                        <option value="thur">Thursday</option>
+                        <option value="fri">Friday</option>
+                        <option value="saturday">Saturday</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-flask me-1"></i>Type
+                    </label>
+                    <select class="form-select" id="sessionTypeFilter">
+                        <option value="">All Types</option>
+                        <option value="lab">Lab Only</option>
+                        <option value="theory">Theory Only</option>
+                    </select>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="stats-card">
-                    <div class="label">Theory Sessions</div>
-                    <div class="value" id="statTheory">0</div>
-                    <div class="caption">Lecture + Tutorial</div>
+            <div class="row mt-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-calendar-week me-1"></i>Day Pattern
+                    </label>
+                    <select class="form-select" id="dayPatternFilter">
+                        <option value="">All Patterns</option>
+                        <option value="Monday-Friday">Monday-Friday</option>
+                        <option value="Tuesday-Saturday">Tuesday-Saturday</option>
+                    </select>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="stats-card">
-                    <div class="label">Lab Sessions</div>
-                    <div class="value" id="statLab">0</div>
-                    <div class="caption">Hands-on blocks</div>
+            <div class="row mt-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-users me-1"></i>Group
+                    </label>
+                    <select class="form-select" id="groupFilter">
+                        <option value="">All Groups</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-search me-1"></i>Search Course
+                    </label>
+                    <input type="text" class="form-control" id="courseSearch" placeholder="Enter course code or name...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-user-tie me-1"></i>Teacher
+                    </label>
+                    <input type="text" class="form-control" id="teacherSearch" placeholder="Enter teacher name...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-door-open me-1"></i>Room
+                    </label>
+                    <input type="text" class="form-control" id="roomSearch" placeholder="Enter room number...">
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="stats-card">
-                    <div class="label">Departments</div>
-                    <div class="value" id="statDepartments">0</div>
-                    <div class="caption">Represented</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="stats-card">
-                    <div class="label">Teachers</div>
-                    <div class="value" id="statTeachers">0</div>
-                    <div class="caption">Faculty scheduled</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="stats-card">
-                    <div class="label">Rooms Used</div>
-                    <div class="value" id="statRooms">0</div>
-                    <div class="caption">Across campus</div>
-                </div>
-            </div>
-        </section>
+        </div>
 
-        <section class="row g-3 mb-4 d-none" id="chartsRow">
-            <div class="col-12 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-header">Day Distribution</div>
-                    <div class="card-body">
-                        <canvas id="dayChart" height="220"></canvas>
-                    </div>
-                </div>
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: var(--lab-color); border-left: 4px solid var(--secondary-color);"></div>
+                <span>Lab Session</span>
             </div>
-            <div class="col-12 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-header">Department Load</div>
-                    <div class="card-body">
-                        <canvas id="departmentChart" height="220"></canvas>
-                    </div>
-                </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: var(--theory-color); border-left: 4px solid var(--success-color);"></div>
+                <span>Theory Session</span>
             </div>
-            <div class="col-12 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-header">Peak Time Slots</div>
-                    <div class="card-body">
-                        <canvas id="slotChart" height="220"></canvas>
-                        <div class="mt-3 small">
-                            <span class="fw-semibold">Busiest day:</span> <span id="highlightDay">-</span><br />
-                            <span class="fw-semibold">Peak slot:</span> <span id="highlightSlot">-</span>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: var(--lab-color); border-left: 4px solid var(--warning-color);"></div>
+                <span>Batched Lab Session</span>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-palette me-2"></i>Group Colors
+                    <button class="btn btn-sm btn-outline-secondary ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#groupLegend">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </h6>
+            </div>
+            <div class="collapse" id="groupLegend">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Group Numbers (shown in session boxes)</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                <div class="legend-item">
+                                    <div class="group-number group-g1">G1</div>
+                                    <span class="ms-2">Group 1</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="group-number group-g2">G2</div>
+                                    <span class="ms-2">Group 2</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="group-number group-g3">G3</div>
+                                    <span class="ms-2">Group 3</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="group-number group-g4">G4</div>
+                                    <span class="ms-2">Group 4</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="group-number group-g5">G5</div>
+                                    <span class="ms-2">Group 5</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Department Colors</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                <div class="legend-item">
+                                    <div class="legend-color dept-cs" style="background-color: var(--lab-color); width: 15px; height: 15px;"></div>
+                                    <span class="ms-2">CS/CSE</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color dept-ai" style="background-color: var(--lab-color); width: 15px; height: 15px;"></div>
+                                    <span class="ms-2">AI/ML</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color dept-it" style="background-color: var(--lab-color); width: 15px; height: 15px;"></div>
+                                    <span class="ms-2">IT</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color dept-cb" style="background-color: var(--lab-color); width: 15px; height: 15px;"></div>
+                                    <span class="ms-2">CS&BS</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color dept-cd" style="background-color: var(--lab-color); width: 15px; height: 15px;"></div>
+                                    <span class="ms-2">CS&D</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </section>
+        </div>
 
-        <section class="card mb-4">
-            <div class="card-header d-flex flex-wrap gap-3 align-items-center">
-                <div>
-                    <h5 class="mb-0">Schedule Explorer</h5>
-                    <small class="text-muted">Filter by department, semester, day, type, or search by course, teacher, or room.</small>
-                </div>
+        <div id="mainContent">
+            <div class="loading">
+                <div class="spinner-border text-primary" role="status"></div>
+                <div class="mt-3">Loading schedule data...</div>
             </div>
-            <div class="card-body">
-                <div class="row g-3 mb-3">
-                    <div class="col-12 col-md-4 col-xl-2">
-                        <label class="form-label">Department</label>
-                        <select id="departmentFilter" class="form-select"></select>
-                    </div>
-                    <div class="col-6 col-md-4 col-xl-2">
-                        <label class="form-label">Semester</label>
-                        <select id="semesterFilter" class="form-select"></select>
-                    </div>
-                    <div class="col-6 col-md-4 col-xl-2">
-                        <label class="form-label">Group</label>
-                        <select id="groupFilter" class="form-select"></select>
-                    </div>
-                    <div class="col-6 col-md-4 col-xl-2">
-                        <label class="form-label">Day</label>
-                        <select id="dayFilter" class="form-select"></select>
-                    </div>
-                    <div class="col-6 col-md-4 col-xl-2">
-                        <label class="form-label">Session Type</label>
-                        <select id="sessionTypeFilter" class="form-select">
-                            <option value="">All types</option>
-                            <option value="theory">Theory</option>
-                            <option value="lab">Lab</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-8 col-xl-4">
-                        <label class="form-label">Search</label>
-                        <input id="searchInput" class="form-control" placeholder="Course, teacher, or room" />
-                    </div>
-                </div>
+        </div>
+    </div>
 
-                <div class="table-responsive">
-                    <table class="table table-hover" id="scheduleTable">
-                        <thead>
-                            <tr>
-                                <th>Day</th>
-                                <th>Time</th>
-                                <th>Course</th>
-                                <th>Department / Group</th>
-                                <th>Teacher</th>
-                                <th>Room</th>
-                                <th>Type</th>
-                            </tr>
-                        </thead>
-                        <tbody id="scheduleTableBody">
-                            <tr>
-                                <td colspan="7" class="text-center py-5 text-muted">Loading timetable…</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="d-flex justify-content-between align-items-center small text-muted mt-2">
-                    <div>Results: <span id="resultCount">0</span></div>
-                    <button class="btn btn-sm btn-outline-secondary" id="resetFilters">Reset filters</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="card">
-            <div class="card-header d-flex flex-wrap gap-3 align-items-center">
-                <div>
-                    <h5 class="mb-0">Room Utilization</h5>
-                    <small class="text-muted">Quickly spot highly utilized rooms and drill into their daily schedules.</small>
-                </div>
-                <div class="ms-auto d-flex flex-wrap gap-2">
-                    <select id="blockFilter" class="form-select form-select-sm">
-                        <option value="">All blocks</option>
-                    </select>
-                    <select id="roomTypeFilter" class="form-select form-select-sm">
-                        <option value="">All types</option>
-                        <option value="theory">Theory</option>
-                        <option value="lab">Lab</option>
-                        <option value="mixed">Mixed</option>
-                    </select>
-                    <input id="roomSearch" class="form-control form-control-sm" placeholder="Search rooms" />
-                </div>
-            </div>
-            <div class="card-body">
-                <div id="roomGrid" class="room-grid">
-                    <div class="placeholder">Loading room utilization…</div>
-                </div>
-                <div class="mt-4">
-                    <h6>Unassigned sessions</h6>
-                    <p class="small text-muted mb-1">Sessions without a confirmed room are highlighted here.</p>
-                    <div id="unassignedSessions" class="unassigned-list text-muted small">Collecting data…</div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="js/dashboard.js" type="module"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/schedule_view.js" type="module"></script>
 </body>
 </html>
