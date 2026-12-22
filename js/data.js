@@ -6,6 +6,11 @@ const DAY_ALIASES = {
     friday: 'fri', sat: 'saturday',
 };
 const NUMBER_FIELDS = ['semester', 'group_index', 'capacity', 'student_count', 'total_students', 'slot_index', 'session_number'];
+// Semesters left out of every page. The rows stay in the CSV files; to show them
+// again, comment out the number below.
+const HIDDEN_SEMESTERS = [
+    2,
+];
 const FILES = [
     { name: 'theory_schedule.csv', type: 'theory', required: ['day', 'time_slot', 'course_code', 'room_number'] },
     { name: 'lab_schedule.csv', type: 'lab', required: ['day', 'time_range', 'course_code', 'room_number'] },
@@ -44,7 +49,7 @@ export function toEntries(text, { name, type, required }) {
     const missing = required.filter((column) => !columns.includes(column));
     if (missing.length) throw new Error(`${name} is missing column(s): ${missing.join(', ')}`);
 
-    return rows.map((cells) => {
+    const entries = rows.map((cells) => {
         const entry = {};
         columns.forEach((column, index) => {
             // Values go into page HTML, so swap out the characters that could form markup.
@@ -59,6 +64,7 @@ export function toEntries(text, { name, type, required }) {
         entry.schedule_type = (entry.schedule_type || type).toLowerCase();
         return entry;
     });
+    return entries.filter((entry) => !HIDDEN_SEMESTERS.includes(entry.semester));
 }
 
 let schedulePromise;
